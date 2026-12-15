@@ -53,3 +53,16 @@ class TestOperatingPoint(unittest.TestCase):
     def test_operating_point_rejects_negative_vds(self):
         with self.assertRaises(InputError):
             operating_point(validate_self_bias(8.0, -4.0, 5.0, 2.0, 1.0))
+
+    def test_j5_vdsq_is_exactly_zero(self):
+        op = operating_point(validate_self_bias(8.0, -4.0, 6.0, 2.0, 1.0))
+        self.assertEqual(op.vdsq_v, 0.0)
+
+    def test_vds_within_tolerance_of_limit_is_saturation(self):
+        region, warnings = classify_region(-2.0, 2.0 - 1e-12, -4.0)
+        self.assertEqual(region, "SATURATION")
+        self.assertEqual(warnings, ())
+
+    def test_tiny_negative_vds_is_not_an_error(self):
+        region, _ = classify_region(-2.0, -1e-12, -4.0)
+        self.assertEqual(region, "OHMIC")

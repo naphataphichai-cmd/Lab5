@@ -21,6 +21,19 @@ class TestTransferCli(unittest.TestCase):
             self.assertIn("mA", buf.getvalue())
             self.assertTrue(out.exists())
 
+    def test_vgs_range_is_wired_to_the_sweep(self):
+        with tempfile.TemporaryDirectory() as d:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = main(["transfer", "--idss", "8", "--vp", "-4",
+                             "--vgs-min", "-3", "--vgs-max", "-1",
+                             "--out", str(Path(d) / "c.png")])
+            out = buf.getvalue()
+            self.assertEqual(code, 0)
+            self.assertIn("-3.000", out)
+            self.assertIn("-1.000", out)
+            self.assertNotIn("0.000", out)
+
     def test_invalid_vp_exits_2_without_result(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):

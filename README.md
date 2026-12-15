@@ -35,6 +35,12 @@ python -m jfet_analyzer transfer --idss 8 --vp -4
 
 สร้าง `outputs/transfer_curve.png` และพิมพ์ตาราง 21 แถวกระจายในช่วง `VP..0`
 
+กำหนดช่วง sweep เองได้ (ค่าเริ่มต้นคือ `VP..0`):
+
+```bash
+python -m jfet_analyzer transfer --idss 8 --vp -4 --vgs-min -3 --vgs-max -1
+```
+
 ตรวจจุดเดียวตามใบงาน (J1–J3):
 
 ```bash

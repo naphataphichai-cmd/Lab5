@@ -26,6 +26,10 @@ def build_parser() -> argparse.ArgumentParser:
     transfer.add_argument("--points", type=int, default=101, help="sweep points")
     transfer.add_argument("--vgs", nargs="+", default=None,
                           help="probe VGS values in V")
+    transfer.add_argument("--vgs-min", default=None,
+                          help="sweep start in V (default VP)")
+    transfer.add_argument("--vgs-max", default=None,
+                          help="sweep end in V (default 0)")
     transfer.add_argument("--out", default="outputs/transfer_curve.png",
                           help="PNG output path")
     selfbias = sub.add_parser("selfbias", help="DC self-bias Q-point and region check")
@@ -45,6 +49,10 @@ def _probe_values(raw: list[str] | None) -> tuple[float, ...]:
     if raw is None:
         return ()
     return tuple(parse_float(value, "vgs_v") for value in raw)
+
+
+def _optional_float(raw: str | None, field: str) -> float | None:
+    return None if raw is None else parse_float(raw, field)
 
 
 def _table_rows(
@@ -73,8 +81,8 @@ def _cmd_transfer(args: argparse.Namespace) -> int:
     inp = validate_transfer(
         parse_float(args.idss, "idss_ma"),
         parse_float(args.vp, "vp_v"),
-        None,
-        None,
+        _optional_float(args.vgs_min, "vgs_min_v"),
+        _optional_float(args.vgs_max, "vgs_max_v"),
         args.points,
         _probe_values(args.vgs),
     )
