@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JFET Self-Bias Explorer — ปรับค่าดู Q-point</title>
+<style>
+  :root {
+    --ink: #103658;
+    --muted: #486275;
+    --line: #d8dee6;
+    --panel: #fbfcfd;
+    --teal: #07766e;
+    --amber: #a65a2c;
+    --red: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 24px 40px;
+    font: 14px/1.55 Verdana, "Segoe UI", Helvetica, sans-serif;
+    color: var(--ink);
+    background: #ffffff;
+  }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  .sub { margin: 0 0 22px; color: var(--muted); max-width: 980px; }
+  .sub code { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(300px, 360px) minmax(420px, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card {
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    padding: 16px 16px 14px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .row { margin-bottom: 12px; }
+  .row .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .row label { font-size: 12.5px; }
+  .row .val {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    width: 100%;
+    margin: 4px 0 0;
+    accent-color: var(--teal);
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+  button {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 5px 11px;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--teal); color: var(--teal); }
+  .status {
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border: 1.5px solid var(--line);
+    background: #ffffff;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 2px 9px;
+    border-radius: 999px;
+    color: #ffffff;
+  }
+  .badge.sat { background: var(--teal); }
+  .badge.ohmic { background: var(--amber); }
+  .badge.err { background: var(--red); }
+  .warn { margin: 8px 0 0; font-size: 12.5px; color: var(--amber); }
+  .warn.err { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 0; border-bottom: 1px solid #eef1f5; }
+  th { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  td { font-family: Consolas, "Courier New", monospace; text-align: right; }
+  th:last-child { text-align: right; }
+  .note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+  svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+
+<h1>N-channel JFET — Self-Bias Explorer</h1>
+<p class="sub">
+  เลื่อนสไลเดอร์แล้วดู <code>IDQ</code>, <code>VGSQ</code>, <code>VDSQ</code> และจุด Q บนกราฟ Transfer
+  · หน่วย mA, kΩ, V (mA × kΩ = V) · สมการและ bisection ชุดเดียวกับ <code>jfet_analyzer/selfbias.py</code>
+  · ตัวเลขที่ได้ตรงกับ CLI ทุกกรณี J1–J6
+</p>
+
+<main>
+  <section class="card" aria-label="ตัวปรับค่า">
+    <h2>ปรับค่า</h2>
+    <div class="presets">
+      <button type="button" data-preset="j4">J4 (ใบงาน)</button>
+      <button type="button" data-preset="j5">J5 (VDD 6 V)</button>
+      <button type="button" data-preset="rs10">RS = 10 kΩ</button>
+    </div>
+
+    <div class="row">
+      <div class="top"><label for="idss">IDSS (mA)</label><span class="val" id="idss_out">8.0</span></div>
+      <input id="idss" type="range" min="0.2" max="20" step="0.1" value="8">
+    </div>
+    <div class="row">
+      <div class="top"><label for="vp">VP (V) — ต้องติดลบ</label><span class="val" id="vp_out">−4.0</span></div>
+      <input id="vp" type="range" min="-20" max="-0.5" step="0.1" value="-4">
+    </div>
+    <div class="row">
+      <div class="top"><label for="vdd">VDD (V)</label><span class="val" id="vdd_out">15.0</span></div>
+      <input id="vdd" type="range" min="1" max="30" step="0.5" value="15">
+    </div>
+    <div class="row">
+      <div class="top"><label for="rd">RD (kΩ)</label><span class="val" id="rd_out">2.0</span></div>
+      <input id="rd" type="range" min="0" max="50" step="0.5" value="2">
+    </div>
+    <div class="row">
+      <div class="top"><label for="rs">RS (kΩ) — ต้องมากกว่า 0</label><span class="val" id="rs_out">1.0</span></div>
+      <input id="rs" type="range" min="0.1" max="50" step="0.1" value="1">
+    </div>
+
+    <div class="status" aria-live="polite">
+      <span class="badge sat" id="badge">SATURATION</span>
+      <p class="warn" id="warn" hidden></p>
+    </div>
+
+    <table>
+      <tbody>
+        <tr><th>IDQ</th><td id="r_idq">2.000 mA</td></tr>
+        <tr><th>VGSQ</th><td id="r_vgsq">−2.000 V</td></tr>
+        <tr><th>VDSQ</th><td id="r_vdsq">9.000 V</td></tr>
+        <tr><th>VD</th><td id="r_vd">11.000 V</td></tr>
+        <tr><th>VS</th><td id="r_vs">2.000 V</td></tr>
+        <tr><th>VGSQ − VP</th><td id="r_lim">2.000 V</td></tr>
+      </tbody>
+    </table>
+    <p class="note">เงื่อนไข Saturation: <code>VDSQ ≥ VGSQ − VP</code> · ถ้าไม่ผ่านคือ OHMIC และ Shockley ใช้ไม่ได้</p>
+  </section>
+
+  <section class="card" aria-label="ภาพวงจรและกราฟ">
+    <svg id="fig" viewBox="0 0 840 400" role="img"
+         aria-label="วงจร DC self-bias และกราฟ transfer characteristic พร้อมจุด Q ที่คำนวณสด"></svg>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const VDS_TOL_V = 1e-9;
+const BISECTION_TOL_MA = 1e-12;
+
+/* ---------- physics: same equations and solver as jfet_analyzer/ ---------- */
+
+function drainCurrentMa(idss, vp, vgs) {
+  if (vgs > 0) return NaN;
+  if (vgs <= vp) return 0;
+  const ratio = 1 - vgs / vp;
+  return idss * ratio * ratio;
+}
+
+function residualMa(id, idss, vp, rs) {
+  const ratio = 1 - (id * rs) / Math.abs(vp);
+  return idss * ratio * ratio - id;
+}
+
+function solveIdqMa(idss, vp, rs) {
+  let lo = 0;
+  let hi = Math.min(idss, Math.abs(vp) / rs);
+  for (let i = 0; i < 200 && hi - lo >= BISECTION_TOL_MA; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (residualMa(mid, idss, vp, rs) > 0) lo = mid;
+    else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+function snapZero(v) {
+  return Math.abs(v) < VDS_TOL_V ? 0 : v;
+}
+
+function compute(v) {
+  const idq = solveIdqMa(v.idss, v.vp, v.rs);
+  const vgsq = -idq * v.rs;
+  const vdsq = snapZero(v.vdd - idq * (v.rd + v.rs));
+  const vd = v.vdd - idq * v.rd;
+  const vs = idq * v.rs;
+  const limit = vgsq - v.vp;
+
+  let region = "SATURATION";
+  let warning = "";
+  if (vdsq < -VDS_TOL_V) {
+    region = "ERROR";
+    warning = "E-05: VDSQ = " + f(vdsq) + " V ติดลบ → แบบจำลองใช้ไม่ได้";
+  } else if (vdsq < limit - VDS_TOL_V) {
+    region = "OHMIC";
+    warning = "W-02: VDSQ = " + f(vdsq) + " V < VGSQ − VP = " + f(limit) +
+              " V → ไบอัสล้ำเข้า ohmic region (Shockley ใช้ไม่ได้)";
+  }
+  return { idq, vgsq, vdsq, vd, vs, limit, region, warning };
+}
+
+/* ---------- formatting ---------- */
+
+function f(x, digits = 3) {
+  const s = Math.abs(x) < 5e-4 ? (0).toFixed(digits) : x.toFixed(digits);
+  return s.replace("-", "−");
+}
+
+function fShort(x, digits = 1) {
+  return f(x, digits);
+}
+
+/* ---------- drawing ---------- */
+
+const X0 = 500, X1 = 802, Y_TOP = 66, Y_BOT = 320;
+const XV_MIN = 530, XV_MAX = 780, Y_IDSS = 95;
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function sub(main, subText) {
+  return esc(main) + '<tspan dy="3" font-size="9">' + esc(subText) + "</tspan>";
+}
+
+function draw(v, r) {
+  const xOf = (vgs) => XV_MIN + ((vgs - v.vp) / (0 - v.vp)) * (XV_MAX - XV_MIN);
+  const yOf = (id) => Y_BOT - (id / v.idss) * (Y_BOT - Y_IDSS);
+
+  const pts = [];
+  const STEPS = 48;
+  for (let i = 0; i <= STEPS; i++) {
+    const vgs = v.vp + ((0 - v.vp) * i) / STEPS;
+    pts.push(xOf(vgs).toFixed(2) + "," + yOf(drainCurrentMa(v.idss, v.vp, vgs)).toFixed(2));
+  }
+
+  const qx = xOf(r.vgsq), qy = yOf(r.idq);
+  const midVp = v.vp / 2;
+
+  return `
+  <style>
+    .panel { fill: #fbfcfd; stroke: #d8dee6; stroke-width: 1.5; }
+    .title { font: 700 15px Verdana, Helvetica, sans-serif; fill: #103658; }
+    .lbl { font: 12px Verdana, Helvetica, sans-serif; fill: #103658; }
+    .small { font: 10.5px Verdana, Helvetica, sans-serif; fill: #486275; }
+    .wire { stroke: #103658; stroke-width: 2; fill: none; }
+    .comp { stroke: #103658; stroke-width: 2; fill: #ffffff; }
+    .axis { stroke: #486275; stroke-width: 1.8; fill: none; }
+    .grid { stroke: #e3e8ee; stroke-width: 1; fill: none; }
+    .dash { stroke: #a65a2c; stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+    .curve { stroke: #07766e; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+    .load { stroke: #a65a2c; stroke-width: 1.4; stroke-dasharray: 6 4; fill: none; }
+  </style>
+
+  <rect class="panel" x="16" y="24" width="396" height="352" rx="10"></rect>
+  <text class="title" x="32" y="52">A · N-channel JFET Self-Bias</text>
+  <text class="small" x="32" y="82">Gate current</text>
+  <text class="small" x="32" y="96">${sub("I", "G")}<tspan dy="-3"> ≈ 0</tspan></text>
+
+  <text class="lbl" x="214" y="86" text-anchor="middle">+${sub("V", "DD")}</text>
+  <line class="wire" x1="214" y1="94" x2="214" y2="106"></line>
+  <rect class="comp" x="206.5" y="106" width="15" height="44" rx="2"></rect>
+  <text class="lbl" x="230" y="132">${sub("R", "D")}</text>
+  <line class="wire" x1="214" y1="150" x2="214" y2="182"></line>
+
+  <line class="wire" x1="214" y1="182" x2="214" y2="238" stroke-width="2.6"></line>
+  <line class="wire" x1="202" y1="190" x2="202" y2="230"></line>
+  <line class="wire" x1="156" y1="210" x2="202" y2="210"></line>
+  <path d="M196,210 L186,205 L186,215 Z" fill="#103658"></path>
+  <text class="lbl" x="224" y="190" font-size="11">D</text>
+  <text class="lbl" x="224" y="246" font-size="11">S</text>
+  <text class="lbl" x="150" y="204" font-size="11" text-anchor="end">G</text>
+  <text class="small" x="243" y="216">Q1</text>
+
+  <line class="wire" x1="214" y1="238" x2="214" y2="252"></line>
+  <rect class="comp" x="206.5" y="252" width="15" height="44" rx="2"></rect>
+  <text class="lbl" x="230" y="278">${sub("R", "S")}</text>
+  <line class="wire" x1="214" y1="296" x2="214" y2="306"></line>
+
+  <line class="wire" x1="156" y1="210" x2="156" y2="222"></line>
+  <rect class="comp" x="148.5" y="222" width="15" height="44" rx="2"></rect>
+  <text class="lbl" x="140" y="248" text-anchor="end">${sub("R", "G")}</text>
+  <line class="wire" x1="156" y1="266" x2="156" y2="306"></line>
+
+  <line class="wire" x1="156" y1="306" x2="214" y2="306"></line>
+  <line class="wire" x1="214" y1="306" x2="214" y2="309"></line>
+  <line class="wire" x1="194" y1="309" x2="234" y2="309"></line>
+  <line class="wire" x1="201" y1="316" x2="227" y2="316"></line>
+  <line class="wire" x1="207" y1="323" x2="221" y2="323"></line>
+  <text class="small" x="244" y="312">GND</text>
+
+  <text class="small" x="284" y="216">ค่าที่ตั้งอยู่:</text>
+  <text class="small" x="284" y="232">${sub("I", "DSS")}<tspan dy="-3"> = ${fShort(v.idss)} mA</tspan></text>
+  <text class="small" x="284" y="248">${sub("V", "P")}<tspan dy="-3"> = ${fShort(v.vp)} V</tspan></text>
+  <text class="small" x="284" y="264">${sub("V", "DD")}<tspan dy="-3"> = ${fShort(v.vdd)} V</tspan></text>
+  <text class="small" x="284" y="280">${sub("R", "D")}<tspan dy="-3"> = ${fShort(v.rd)} kΩ</tspan></text>
+  <text class="small" x="284" y="296">${sub("R", "S")}<tspan dy="-3"> = ${fShort(v.rs)} kΩ</tspan></text>
+  <text class="small" x="32" y="356">Schematic, not to scale.</text>
+
+  <rect class="panel" x="428" y="24" width="396" height="352" rx="10"></rect>
+  <text class="title" x="444" y="52">B · Transfer Characteristic</text>
+
+  <line class="grid" x1="${XV_MIN}" y1="${yOf(v.idss / 2).toFixed(2)}" x2="${XV_MAX}" y2="${yOf(v.idss / 2).toFixed(2)}"></line>
+  <line class="grid" x1="${xOf(midVp).toFixed(2)}" y1="${Y_IDSS}" x2="${xOf(midVp).toFixed(2)}" y2="${Y_BOT}"></line>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#486275"></path>
+    </marker>
+  </defs>
+
+  <line class="axis" x1="${X0}" y1="${Y_BOT}" x2="${X1}" y2="${Y_BOT}" marker-end="url(#arrow)"></line>
+  <line class="axis" x1="${X0}" y1="${Y_BOT}" x2="${X0}" y2="${Y_TOP}" marker-end="url(#arrow)"></line>
+  <text class="small" x="802" y="356" text-anchor="end">${sub("V", "GS")}<tspan dy="-3"> (V)</tspan></text>
+  <text class="small" x="508" y="80" text-anchor="start">${sub("I", "D")}<tspan dy="-3"> (mA)</tspan></text>
+
+  <text class="small" x="${XV_MIN}" y="340" text-anchor="middle">${sub("V", "P")}<tspan dy="-3"> = ${fShort(v.vp)} V</tspan></text>
+  <text class="small" x="${xOf(midVp).toFixed(2)}" y="340" text-anchor="middle">${fShort(midVp)} V</text>
+  <text class="small" x="${XV_MAX}" y="340" text-anchor="middle">0 V</text>
+  <text class="small" x="492" y="${(Y_IDSS + 4).toFixed(2)}" text-anchor="end">${sub("I", "DSS")}</text>
+  <text class="small" x="492" y="${(yOf(v.idss / 2) + 4).toFixed(2)}" text-anchor="end">${fShort(v.idss / 2)} mA</text>
+
+  <polyline class="curve" points="${pts.join(" ")}"></polyline>
+  <text class="small" x="524" y="116" fill="#07766e">Shockley model</text>
+
+  <line class="load" x1="${xOf(0).toFixed(2)}" y1="${Y_BOT}" x2="${qx.toFixed(2)}" y2="${qy.toFixed(2)}"></line>
+  <line class="dash" x1="${X0}" y1="${qy.toFixed(2)}" x2="${qx.toFixed(2)}" y2="${qy.toFixed(2)}"></line>
+  <line class="dash" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${qx.toFixed(2)}" y2="${Y_BOT}"></line>
+  <circle cx="${qx.toFixed(2)}" cy="${qy.toFixed(2)}" r="5.5" fill="#a65a2c"></circle>
+  <text class="small" x="524" y="140" fill="#a65a2c">Q = (${f(r.vgsq)} V, ${f(r.idq)} mA)</text>
+  <text class="small" x="444" y="356">${sub("V", "GS")}<tspan dy="-3"> = −</tspan>${sub("I", "D")}<tspan dy="-3">·</tspan>${sub("R", "S")}<tspan dy="-3"> (self-bias line)</tspan></text>
+  `;
+}
+
+/* ---------- wiring ---------- */
+
+const inputs = {
+  idss: document.getElementById("idss"),
+  vp: document.getElementById("vp"),
+  vdd: document.getElementById("vdd"),
+  rd: document.getElementById("rd"),
+  rs: document.getElementById("rs"),
+};
+
+const PRESETS = {
+  j4: { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 1 },
+  j5: { idss: 8, vp: -4, vdd: 6, rd: 2, rs: 1 },
+  rs10: { idss: 8, vp: -4, vdd: 15, rd: 2, rs: 10 },
+};
+
+function readValues() {
+  return {
+    idss: Number(inputs.idss.value),
+    vp: Number(inputs.vp.value),
+    vdd: Number(inputs.vdd.value),
+    rd: Number(inputs.rd.value),
+    rs: Number(inputs.rs.value),
+  };
+}
+
+function update() {
+  const v = readValues();
+  const r = compute(v);
+
+  document.getElementById("idss_out").textContent = fShort(v.idss);
+  document.getElementById("vp_out").textContent = fShort(v.vp);
+  document.getElementById("vdd_out").textContent = fShort(v.vdd);
+  document.getElementById("rd_out").textContent = fShort(v.rd);
+  document.getElementById("rs_out").textContent = fShort(v.rs);
+
+  document.getElementById("r_idq").textContent = f(r.idq) + " mA";
+  document.getElementById("r_vgsq").textContent = f(r.vgsq) + " V";
+  document.getElementById("r_vdsq").textContent = f(r.vdsq) + " V";
+  document.getElementById("r_vd").textContent = f(r.vd) + " V";
+  document.getElementById("r_vs").textContent = f(r.vs) + " V";
+  document.getElementById("r_lim").textContent = f(r.limit) + " V";
+
+  const badge = document.getElementById("badge");
+  const warn = document.getElementById("warn");
+  if (r.region === "SATURATION") {
+    badge.textContent = "SATURATION";
+    badge.className = "badge sat";
+    warn.hidden = true;
+    warn.textContent = "";
+  } else if (r.region === "OHMIC") {
+    badge.textContent = "OHMIC";
+    badge.className = "badge ohmic";
+    warn.hidden = false;
+    warn.className = "warn";
+    warn.textContent = r.warning;
+  } else {
+    badge.textContent = "ERROR E-05";
+    badge.className = "badge err";
+    warn.hidden = false;
+    warn.className = "warn err";
+    warn.textContent = r.warning;
+  }
+
+  document.getElementById("fig").innerHTML = draw(v, r);
+}
+
+Object.values(inputs).forEach((el) => el.addEventListener("input", update));
+document.querySelectorAll("button[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const preset = PRESETS[btn.dataset.preset];
+    Object.entries(preset).forEach(([key, value]) => { inputs[key].value = String(value); });
+    update();
+  });
+});
+
+update();
+</script>
+</body>
+</html>

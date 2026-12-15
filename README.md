@@ -33,6 +33,11 @@
 ใช้ค่าจริงของเคส J4 ใน [`docs/validation.md`](docs/validation.md): `IDSS = 8 mA`, `VP = −4 V`,
 `VDD = 15 V`, `RD = 2 kΩ`, `RS = 1 kΩ` → `IDQ = 2 mA`, `VGSQ = −2 V`, `VDSQ = 9 V` (SATURATION)*
 
+อยากลองปรับค่าเอง: โหลด [`docs/figures/explore.html`](docs/figures/explore.html) แล้วเปิดในเบราว์เซอร์
+(ไฟล์เดียว ไม่ต้องติดตั้งอะไร ไม่ต้องมี server) เลื่อนสไลเดอร์ `IDSS`/`VP`/`VDD`/`RD`/`RS`
+แล้ว `IDQ`, `VGSQ`, `VDSQ`, จุด Q และสถานะ SATURATION/OHMIC จะอัปเดตสด มีปุ่ม preset
+J4, J5 (`VDD = 6 V`) และ `RS = 10 kΩ` — ตรวจเทียบกับ CLI แล้ว 5 ชุด ตรงกันถึงทศนิยม 9 ตำแหน่ง
+
 Shockley transfer characteristic (ใช้เมื่อ `VP ≤ VGS ≤ 0`):
 
 $$I_D = I_{DSS}\left(1 - \frac{V_{GS}}{V_P}\right)^2$$
