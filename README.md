@@ -25,6 +25,40 @@
 `mA × kΩ = V` จึงคำนวณด้วยค่าดิบได้โดยไม่ต้องแปลงหน่วย — โปรแกรมจะไม่รับค่า
 ที่เป็น A หรือ Ω และไม่มีโค้ดแปลงหน่วยภายใน
 
+## สมการและภาพอ้างอิง (ไว้ตรวจโปรแกรม)
+
+![วงจร DC self-bias และกราฟ transfer characteristic พร้อมจุด Q ของเคส J4](docs/figures/selfbias-transfer.svg)
+
+*ภาพที่ 1 — วงจร DC Self-Bias (ซ้าย) และ Transfer Characteristic พร้อมจุด Q (ขวา)
+ใช้ค่าจริงของเคส J4 ใน [`docs/validation.md`](docs/validation.md): `IDSS = 8 mA`, `VP = −4 V`,
+`VDD = 15 V`, `RD = 2 kΩ`, `RS = 1 kΩ` → `IDQ = 2 mA`, `VGSQ = −2 V`, `VDSQ = 9 V` (SATURATION)*
+
+Shockley transfer characteristic (ใช้เมื่อ `VP ≤ VGS ≤ 0`):
+
+$$I_D = I_{DSS}\left(1 - \frac{V_{GS}}{V_P}\right)^2$$
+
+Self-bias equations (DC):
+
+$$V_G \approx 0 \qquad V_S = I_D R_S \qquad V_{GS} = -I_D R_S$$
+
+$$V_D = V_{DD} - I_D R_D \qquad V_{DS} = V_{DD} - I_D (R_D + R_S)$$
+
+แทน `VGS = −ID·RS` ลงใน Shockley แล้วแก้หา `ID`:
+
+$$I_D = I_{DSS}\left(1 - \frac{I_D R_S}{\lvert V_P \rvert}\right)^2$$
+
+| สมการ | ฟังก์ชันในโค้ด |
+|---|---|
+| `ID(VGS)` ตาม Shockley | `transfer.drain_current_ma()` |
+| `VGS = −ID·RS` แทนค่าลงในสมการ | `selfbias._residual_ma()` |
+| หา `IDQ` ด้วย bisection บน `[0, min(IDSS, abs(VP)/RS)]` | `selfbias.solve_idq_ma()` |
+| `VG`, `VS`, `VD`, `VGSQ`, `VDSQ` | `selfbias.operating_point()` |
+| `VDSQ ≥ VGSQ − VP` → SATURATION / OHMIC | `selfbias.classify_region()` |
+
+โปรแกรมไม่แก้สมการกำลังสองแล้วเลือกราก แต่ใช้ bisection บนช่วงที่บังคับขอบเขตฟิสิกส์ไว้แล้ว
+(`0 ≤ ID ≤ min(IDSS, abs(VP)/RS)`) รากลวงที่อยู่นอกช่วงจึงถูกตัดออกตั้งแต่ต้น — เคส J4
+สมการกำลังสองให้ราก `ID = 2 mA` และ `8 mA` โดยราก 8 mA ให้ `VGS = −8 V < VP` จึงเป็นรากลวง
+
 ## วิธีรัน
 
 ### 1) Transfer curve
@@ -102,7 +136,7 @@ WARNING W-02: VDSQ=0.000 V < VGSQ - VP=2.000 V -> ohmic region, Shockley model n
 python -m unittest discover -s tests -t . -v
 ```
 
-38 เทสต์ (stdlib `unittest` ไม่ต้องติดตั้งเพิ่ม)
+42 เทสต์ (stdlib `unittest` ไม่ต้องติดตั้งเพิ่ม)
 
 ## โครงสร้าง
 
@@ -116,5 +150,5 @@ jfet_analyzer/
 └── __main__.py
 tests/             # unittest
 outputs/           # transfer_curve.png, q_point.png
-docs/              # ideas.md, design.md, validation.md
+docs/              # ideas.md, design.md, validation.md, figures/
 ```
