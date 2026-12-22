@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FET Bias &amp; Q-Point Analyzer — Lab 06</title>
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-title">
+      <p class="eyebrow">Lab 06 · N-channel FET DC Analysis</p>
+      <h1>FET Bias &amp; Q-Point Analyzer</h1>
+      <p class="subtitle">วิเคราะห์จุดทำงาน DC ของ JFET, d-MOSFET และ e-MOSFET พร้อมกราฟ Transfer × Bias และ Drain Load Line</p>
+    </div>
+    <div class="unit-bar" aria-label="หน่วยที่ใช้">หน่วย: <strong>mA</strong> · <strong>kΩ</strong> · <strong>V</strong> · <strong>mA/V²</strong></div>
+  </div>
+</header>
+
+<main>
+  <section class="card selector" aria-label="เลือกอุปกรณ์และวิธีไบอัส">
+    <div class="selector-row">
+      <div class="selector-group">
+        <span class="group-label">Device</span>
+        <div id="device-buttons" class="button-row" role="group" aria-label="ชนิดอุปกรณ์">
+          <button type="button" data-device="jfet">JFET</button>
+          <button type="button" data-device="dmosfet">d-MOSFET</button>
+          <button type="button" data-device="emosfet">e-MOSFET</button>
+        </div>
+      </div>
+      <div class="selector-group">
+        <span class="group-label">Bias</span>
+        <div id="bias-buttons" class="button-row" role="group" aria-label="วิธีไบอัส">
+          <button type="button" data-bias="fixed">Fixed</button>
+          <button type="button" data-bias="self">Self</button>
+          <button type="button" data-bias="divider">Divider</button>
+          <button type="button" data-bias="feedback">Feedback</button>
+        </div>
+      </div>
+    </div>
+    <div class="case-bar">
+      <div class="case-info">
+        <span id="case-id" class="case-id">EE02</span>
+        <span id="case-title" class="case-title">JFET · Self-Bias</span>
+        <span class="case-note">· ค่าอ้างอิงใบงาน</span>
+      </div>
+      <button type="button" id="reload-defaults" class="btn-secondary">โหลดค่าอ้างอิง EE02</button>
+    </div>
+  </section>
+
+  <section class="workspace" aria-label="พารามิเตอร์ วงจร และผลลัพธ์">
+    <article class="card params-card">
+      <h2>พารามิเตอร์</h2>
+      <div id="param-fields" class="param-fields"></div>
+      <p class="hint">แก้ค่าแล้วตัวเลข กราฟ และสถานะอัปเดตทันที · RG = 1 MΩ (IG ≈ 0) ไม่มีผลต่อ Q ในอุดมคติ</p>
+    </article>
+
+    <article class="card schematic-card">
+      <h2>วงจร</h2>
+      <div id="schematic" class="schematic-host"></div>
+      <h2 class="subhead">สมการและการแทนค่า</h2>
+      <div id="equations" class="equations"></div>
+    </article>
+
+    <article class="card results-card">
+      <div class="results-head">
+        <h2>ผลลัพธ์</h2>
+        <span id="status-badge" class="badge">—</span>
+      </div>
+      <p id="status-note" class="status-note"></p>
+      <div id="error-box" class="error-box" hidden></div>
+      <div id="warnings" class="warnings"></div>
+      <dl class="result-grid">
+        <div class="result-item primary"><dt>IDQ</dt><dd id="val-idq">—</dd></div>
+        <div class="result-item primary"><dt>VGSQ</dt><dd id="val-vgsq">—</dd></div>
+        <div class="result-item primary"><dt>VDSQ</dt><dd id="val-vdsq">—</dd></div>
+        <div class="result-item"><dt>VG</dt><dd id="val-vg">—</dd></div>
+        <div class="result-item"><dt>VS</dt><dd id="val-vs">—</dd></div>
+        <div class="result-item"><dt>VD</dt><dd id="val-vd">—</dd></div>
+      </dl>
+      <p class="device-bias"><span class="meta-label">Device &amp; Bias</span> <span id="val-device-bias">—</span></p>
+      <p class="hint">RG = 1 MΩ · IG ≈ 0 — ไม่มีผลต่อ Q ในอุดมคติ</p>
+    </article>
+  </section>
+
+  <section class="graphs" aria-label="กราฟ">
+    <article class="card graph-card">
+      <h2>กราฟ A — Transfer Characteristic × Bias Line</h2>
+      <div id="graph-transfer" class="graph-host"></div>
+    </article>
+    <article class="card graph-card">
+      <h2>กราฟ B — DC Drain Load Line + Q</h2>
+      <div id="graph-loadline" class="graph-host"></div>
+    </article>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Lab 06 · FET Bias &amp; Q-Point Analyzer — static web app (ไม่ต้องติดตั้ง ไม่ต้องมี server) · ตรวจสอบด้วย <a href="web/tests.html">web/tests.html</a></p>
+</footer>
+
+<script src="web/physics.js"></script>
+<script src="web/cases.js"></script>
+<script src="web/schematic.js"></script>
+<script src="web/plots.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>
