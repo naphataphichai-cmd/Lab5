@@ -49,9 +49,8 @@
     if (device === "jfet") {
       parts.push('<g class="sym-jfet">');
       parts.push('<line class="wire" x1="' + cx + '" y1="' + top + '" x2="' + cx + '" y2="' + bottom + '"></line>');
-      parts.push('<line class="wire" x1="' + (cx - 10) + '" y1="' + (top + 4) + '" x2="' + (cx - 10) + '" y2="' + (bottom - 4) + '"></line>');
-      parts.push('<line class="wire" x1="' + (cx - 60) + '" y1="' + gateY + '" x2="' + (cx - 10) + '" y2="' + gateY + '"></line>');
-      parts.push('<path d="M' + (cx - 20) + "," + (gateY - 5) + " L" + (cx - 10) + "," + gateY + " L" + (cx - 20) + "," + (gateY + 5) + ' Z" fill="#103658"></path>');
+      parts.push('<line class="wire" x1="' + (cx - 60) + '" y1="' + gateY + '" x2="' + cx + '" y2="' + gateY + '"></line>');
+      parts.push('<path d="M' + (cx - 16) + "," + (gateY - 5) + " L" + cx + "," + gateY + " L" + (cx - 16) + "," + (gateY + 5) + ' Z" fill="#103658"></path>');
       parts.push("</g>");
     } else if (device === "dmosfet") {
       parts.push('<g class="sym-dmosfet">');
@@ -109,6 +108,7 @@
     // VDD rail / supply label
     if (bias === "divider") {
       parts.push('<line class="wire" x1="80" y1="62" x2="220" y2="62"></line>');
+      parts.push('<line class="wire" x1="220" y1="62" x2="220" y2="76"></line>');
       parts.push('<text class="lbl" x="150" y="53" text-anchor="middle">+VDD</text>');
       parts.push('<text class="small" x="150" y="76" text-anchor="middle">' + esc(labelValue(p, "vdd")) + "</text>");
       parts.push('<line class="wire" x1="80" y1="62" x2="80" y2="76"></line>');
@@ -125,8 +125,9 @@
     // Device
     parts.push(deviceSymbol(device, cx, top, bottom));
     parts.push('<text class="small" x="' + (cx + 10) + '" y="' + (top + 10) + '">D</text>');
-    parts.push('<text class="small" x="' + (cx + 10) + '" y="' + (bottom - 2) + '">S</text>');
-    parts.push('<text class="small" x="148" y="' + (gateY - 6) + '" text-anchor="end">G</text>');
+    const sLabelX = device === "jfet" ? cx + 10 : cx + 32;
+    parts.push('<text class="small" x="' + sLabelX + '" y="' + (bottom - 2) + '">S</text>');
+    parts.push('<text class="small" x="164" y="' + (gateY - 6) + '">G</text>');
 
     // Source path and RS
     if (bias === "self" || bias === "divider") {
@@ -139,7 +140,6 @@
 
     // Gate network
     if (bias === "divider") {
-      parts.push('<line class="wire" x1="80" y1="62" x2="80" y2="76"></line>');
       parts.push(resistor(80, 76, "R1", labelValue(p, "r1"), "right"));
       parts.push('<line class="wire" x1="80" y1="120" x2="80" y2="180"></line>');
       parts.push('<circle class="node" cx="80" cy="180" r="3"></circle>');
@@ -148,7 +148,7 @@
       parts.push('<line class="wire" x1="80" y1="240" x2="80" y2="300"></line>');
       parts.push('<line class="wire" x1="80" y1="180" x2="160" y2="180"></line>');
       parts.push('<line class="wire" x1="80" y1="300" x2="220" y2="300"></line>');
-      parts.push('<text class="small" x="80" y="170" text-anchor="start">VG = ' +
+      parts.push('<text class="small" x="88" y="166">VG = ' +
         esc(result && result.ok ? FETPhysics.formatWithUnit(result.vgV, "V") : "—") + "</text>");
     } else if (bias === "feedback") {
       parts.push('<line class="wire" x1="80" y1="180" x2="160" y2="180"></line>');
@@ -157,10 +157,9 @@
       parts.push('<circle class="node" cx="220" cy="130" r="3"></circle>');
       parts.push(resistor(80, 130, "RG", "= 1 MΩ", "right"));
       parts.push('<line class="wire" x1="80" y1="174" x2="80" y2="180"></line>');
-      parts.push('<text class="small" x="92" y="192">IG ≈ 0</text>');
-      if (result && result.ok) {
-        parts.push('<text class="small" x="80" y="170" text-anchor="start">VG = ' + esc(FETPhysics.formatWithUnit(result.vgV, "V")) + "</text>");
-      }
+      parts.push('<text class="small" x="88" y="198">VG = ' +
+        esc(result && result.ok ? FETPhysics.formatWithUnit(result.vgV, "V") : "—") + "</text>");
+      parts.push('<text class="small" x="88" y="212">IG ≈ 0</text>');
     } else {
       // fixed / self: RG from gate node to ground
       parts.push('<line class="wire" x1="80" y1="180" x2="160" y2="180"></line>');
@@ -171,9 +170,9 @@
       parts.push('<line class="wire" x1="80" y1="300" x2="220" y2="300"></line>');
       parts.push('<text class="small" x="92" y="254">IG ≈ 0</text>');
       if (bias === "fixed") {
-        parts.push('<text class="small" x="80" y="170" text-anchor="start">VG = ' + esc(FETPhysics.formatWithUnit(p.vg, "V")) + "</text>");
+        parts.push('<text class="small" x="88" y="166">VG = ' + esc(FETPhysics.formatWithUnit(p.vg, "V")) + "</text>");
       } else {
-        parts.push('<text class="small" x="80" y="170" text-anchor="start">VG ≈ 0 V</text>');
+        parts.push('<text class="small" x="88" y="166">VG ≈ 0 V</text>');
       }
     }
 

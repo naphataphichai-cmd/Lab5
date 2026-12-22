@@ -76,6 +76,7 @@
       ".q { fill: #a65a2c; stroke: #ffffff; stroke-width: 1.5; }" +
       ".title { font: 700 14px Verdana, Helvetica, sans-serif; fill: #103658; }" +
       ".lbl { font: 11.5px Verdana, Helvetica, sans-serif; fill: #103658; }" +
+      ".q-label { font: 700 11px Verdana, Helvetica, sans-serif; fill: #a65a2c; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; stroke-linejoin: round; }" +
       ".small { font: 10px Verdana, Helvetica, sans-serif; fill: #486275; }" +
       ".tick { font: 10px Verdana, Helvetica, sans-serif; fill: #486275; }" +
       ".banner { font: 700 11.5px Verdana, Helvetica, sans-serif; fill: #b3261e; }" +
@@ -222,7 +223,7 @@
     }
     if (ly < PLOT.top + 16) ly = qy + 20;
     if (ly > PLOT_BOTTOM - 8) ly = PLOT_BOTTOM - 10;
-    parts.push('<text class="lbl" x="' + lx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="' + anchor + '">' + esc(labelText) + "</text>");
+    parts.push('<text class="q-label" x="' + lx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="' + anchor + '">' + esc(labelText) + "</text>");
 
     // Legend
     const modelLabel = device === "emosfet" ? "Square-law model" : "Shockley model";
@@ -296,7 +297,7 @@
     }
     if (ly < PLOT.top + 16) ly = qy + 20;
     if (ly > PLOT_BOTTOM - 8) ly = PLOT_BOTTOM - 10;
-    parts.push('<text class="lbl" x="' + lx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="' + anchor + '">' + esc(labelText) + "</text>");
+    parts.push('<text class="q-label" x="' + lx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="' + anchor + '">' + esc(labelText) + "</text>");
 
     // Legend
     let lineEq;
