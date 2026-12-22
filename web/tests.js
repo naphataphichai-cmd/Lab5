@@ -200,6 +200,42 @@
     assertEqual(FETPhysics.formatWithUnit(2, "mA"), "2.000 mA");
   });
 
+  test("cases: 9 unique EE01–EE09 and supported pairs", () => {
+    assertEqual(FETCases.CASES.length, 9);
+    assertEqual(new Set(FETCases.CASES.map(c => c.id)).size, 9);
+    for (const id of ["EE01","EE02","EE03","EE04","EE05","EE06","EE07","EE08","EE09"])
+      assertTrue(!!FETCases.byId[id], id);
+    assertTrue(!FETCases.isSupported("jfet", "feedback"), "jfet feedback");
+    assertTrue(!FETCases.isSupported("dmosfet", "feedback"), "dmosfet feedback");
+    assertTrue(!FETCases.isSupported("emosfet", "self"), "emosfet self");
+    assertTrue(FETCases.isSupported("jfet", "self") && FETCases.isSupported("emosfet", "feedback"), "valid pairs");
+  });
+
+  test("cases: EE01–EE09 solve to expected values", () => {
+    for (const c of FETCases.CASES) {
+      const r = FETPhysics.solveCase(c.device, c.bias, c.params);
+      expectResult(r, c.expected);
+      assertEqual(r.warnings.length, 0, c.id + " warnings");
+    }
+  });
+
+  test("EE03 physical root is 4.127 mA not 11.873 mA", () => {
+    const r = FETPhysics.solveCase("jfet", "divider", FETCases.byId.EE03.params);
+    assertTrue(r.idqMa < 8 && Math.abs(r.idqMa - 4.127017) < 1e-6, "physical root");
+  });
+
+  test("EE06 d-MOSFET allows VGS>0 and ID>IDSS", () => {
+    const r = FETPhysics.solveCase("dmosfet", "divider", FETCases.byId.EE06.params);
+    assertTrue(r.vgsqV > 0 && r.idqMa > 8, "d-MOSFET positive VGS");
+  });
+
+  test("EE09 physical root is 4 mA not 6.25 mA", () => {
+    const r = FETPhysics.solveCase("emosfet", "feedback", FETCases.byId.EE09.params);
+    assertClose(r.idqMa, 4, 1e-6);
+    assertClose(r.vgsqV, 4, 1e-6);
+    assertClose(r.vdsqV, 4, 1e-6);
+  });
+
   function run() {
     const results = [];
     let passed = 0;
