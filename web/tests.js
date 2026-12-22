@@ -236,6 +236,26 @@
     assertClose(r.vdsqV, 4, 1e-6);
   });
 
+  test("schematic: all 9 cases render distinct device symbols and labels", () => {
+    const symClass = { jfet: "sym-jfet", dmosfet: "sym-dmosfet", emosfet: "sym-emosfet" };
+    for (const c of FETCases.CASES) {
+      const r = FETPhysics.solveCase(c.device, c.bias, c.params);
+      const svg = FETSchematic.render(c.device, c.bias, c.params, r);
+      assertTrue(svg.includes("<svg") && svg.includes(`data-device="${c.device}"`) && svg.includes(`data-bias="${c.bias}"`), c.id);
+      assertTrue(svg.includes(symClass[c.device]), c.id + " symbol");
+      assertTrue(!svg.includes("undefined") && !svg.includes("NaN"), c.id + " no NaN/undefined");
+      assertTrue(svg.includes("VDD") && svg.includes("GND") && svg.includes("RD"), c.id + " basics");
+      if (c.bias === "fixed" || c.bias === "feedback") assertTrue(svg.includes("RG"), c.id + " RG");
+      if (c.bias === "self" || c.bias === "divider") assertTrue(svg.includes("RS"), c.id + " RS");
+      if (c.bias === "divider") assertTrue(svg.includes("R1") && svg.includes("R2"), c.id + " R1/R2");
+    }
+  });
+
+  test("schematic: error/null result still renders without NaN", () => {
+    const svg = FETSchematic.render("jfet", "fixed", { vdd: 15, rd: 2, idss: 8, vp: -4, vg: NaN }, null);
+    assertTrue(svg.includes("<svg") && !svg.includes("NaN") && !svg.includes("undefined"), "safe labels");
+  });
+
   function run() {
     const results = [];
     let passed = 0;
