@@ -1,4 +1,69 @@
-# jfet-analyzer — N-channel JFET Transfer & DC Self-Bias (Lab 05)
+# Lab 06 — FET Bias & Q-Point Analyzer (Web App)
+
+เว็บแอป Static (HTML + CSS + JavaScript ล้วน ไม่มี framework/build/backend/dependencies)
+สำหรับวิเคราะห์ **Q-point ของ FET แบบ N-channel DC** ครบ 3 ตระกูล × 4 วิธีไบอัส
+ครอบคลุมกรณีใบงาน **EE01–EE09** พร้อมกราฟ Transfer × Bias, Drain Load Line, วงจร SVG,
+สมการแทนค่า, สถานะ/คำเตือน และการปรับค่าพารามิเตอร์แบบทันที
+
+- **เปิดออนไลน์ (GitHub Pages):** <https://naphataphichai-cmd.github.io/Lab5/>
+  - เปิดใช้ครั้งแรก: repo → **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**
+- **เปิดในเครื่อง (ไม่ต้องติดตั้ง ไม่ต้องมี server):** ดับเบิลคลิก [`index.html`](index.html)
+  (ใช้ classic script ไม่ใช่ ES module จึงทำงานบน `file://` ได้)
+- เอกสารประกอบ:
+  - แบบออกแบบ/สเปก: [`docs/lab06-design.md`](docs/lab06-design.md)
+  - หลักฐานตรวจสอบ (Coverage, Equation Consistency, Graphical Q-point, Sensitivity, Model Limits): [`docs/lab06-validation.md`](docs/lab06-validation.md)
+  - คำตอบคำถามสรุปการเรียนรู้ 5 ข้อ: [`docs/lab06-answers.md`](docs/lab06-answers.md)
+  - ภาพหน้าจอ 14 ภาพ: [`docs/evidence/`](docs/evidence/)
+
+## ความสามารถ
+
+- **Device × Bias ที่รองรับ (9 กรณี):**
+
+  | Device | Fixed | Self | Divider | Feedback |
+  |---|---|---|---|---|
+  | JFET | EE01 | EE02 | EE03 | — (ปิดใน UI) |
+  | d-MOSFET | EE04 | EE05 | EE06 | — (ปิดใน UI) |
+  | e-MOSFET | EE07 | — (ปิดใน UI) | EE08 | EE09 |
+
+- **แบบจำลองอุปกรณ์:** JFET/d-MOSFET `ID = IDSS(1 − VGS/VP)²` (`VP < 0`; d-MOSFET ยอม `VGS > 0`, JFET `VGS > 0` → `E-04`);
+  e-MOSFET `ID = K(VGS − VT)²` (`K` หน่วย mA/V², `VGS ≤ VT` = Cutoff)
+- **สมการไบอัส:** Fixed `VGS = VG`; Self `VGS = −ID·RS`; Divider `VG = VDD·R2/(R1+R2)`, `VGS = VG − ID·RS`;
+  Feedback `VGS = VDS = VDD − ID·RD`
+- **ผลลัพธ์:** `IDQ`, `VGSQ`, `VDSQ`, `VG`, `VS`, `VD` (หน่วย mA / V), Device & Bias, Operating Status
+  (`SATURATION` / `OHMIC` + `W-02` / `CUTOFF` / `ERROR E-01, E-02, E-04, E-05`) — ตัวเลข กราฟ และสถานะมาจากผลคำนวณชุดเดียวกัน
+- **กราฟ 2 แบบ:** (A) Transfer Characteristic × Bias Line บนแกน `VGS–ID` พร้อมจุด Q;
+  (B) DC Drain Load Line + Q บนแกน `VDS–ID` (ไม่นำ Shockley ไปตัดกับ Load Line บนแกนเดียวกัน)
+- **วงจร SVG** แยกสัญลักษณ์ JFET / d-MOSFET / e-MOSFET และต่อตามวิธีไบอัสจริง;
+  แสดง `RG = 1 MΩ` คงที่พร้อมหมายเหตุ `IG ≈ 0` (ไม่มีช่องกรอก)
+- **ปรับค่าได้ทันที:** แก้ `VDD, RD, RS, R1, R2, VG, IDSS, VP, VT, K` แล้วตัวเลข กราฟ วงจร และสถานะอัปเดตพร้อมกัน;
+  ปุ่ม "โหลดค่าอ้างอิง" คืนค่าเริ่มต้นของกรณีนั้น; ข้อมูลไม่ถูกต้องจะล้างตัวเลข/กราฟเดิมทันที
+- **หน่วย:** `mA`, `kΩ`, `V`, `mA/V²` (แสดงหน่วยทุกช่อง)
+
+## วิธีรันเทสต์
+
+| ชุดทดสอบ | วิธีรัน | ผล |
+|---|---|---|
+| Web app (physics, cases, schematic, plots) | เปิด [`web/tests.html`](web/tests.html) ในเบราว์เซอร์ | **38 passed, 0 failed** (ดู `window.__TEST_RESULTS__`) |
+| Lab 05 (Python) | `python -m unittest discover -s tests -t .` | **42 passed** |
+
+## ไฟล์ของ Lab 06
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| [`index.html`](index.html) | หน้าเว็บหลัก (UI ภาษาไทย + คำศัพท์เทคนิคอังกฤษ) |
+| [`web/style.css`](web/style.css) | ธีมและ layout |
+| [`web/physics.js`](web/physics.js) | แบบจำลองอุปกรณ์, สมการไบอัส, bisection หา Q, ตรวจ region/error, จัดรูปแบบหน่วย |
+| [`web/cases.js`](web/cases.js) | ค่าเริ่มต้น EE01–EE09 และการรองรับ device × bias |
+| [`web/schematic.js`](web/schematic.js) | วงจร SVG ตาม device/bias |
+| [`web/plots.js`](web/plots.js) | กราฟ SVG: Transfer × Bias และ Drain Load Line |
+| [`web/app.js`](web/app.js) | state, การผูก event และการอัปเดต DOM |
+| [`web/tests.html`](web/tests.html), [`web/tests.js`](web/tests.js) | ชุดทดสอบในเบราว์เซอร์ 38 เทสต์ |
+
+> ไฟล์ Lab 05 (`jfet_analyzer/`, `docs/design.md`, `docs/validation.md`, `docs/figures/`, `docs/ideas.md`, `tests/`) คงไว้ไม่แก้ไข
+
+---
+
+# Lab 05 — N-channel JFET Transfer & DC Self-Bias (CLI)
 
 เครื่องมือ CLI ขนาดเล็กสำหรับคำนวณ **Transfer Characteristic** ตามสมการ Shockley
 และ **จุดทำงาน Q ของวงจร DC Self-Bias** ของ N-channel JFET พร้อมตรวจว่าคำตอบอยู่
