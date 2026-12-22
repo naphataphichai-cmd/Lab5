@@ -256,6 +256,46 @@
     assertTrue(svg.includes("<svg") && !svg.includes("NaN") && !svg.includes("undefined"), "safe labels");
   });
 
+  test("plots: EE02 transfer + load line contain Q and axes", () => {
+    const p = FETCases.byId.EE02.params;
+    const r = FETPhysics.solveCase("jfet", "self", p);
+    const a = FETPlots.renderTransfer("jfet", "self", p, r);
+    const b = FETPlots.renderLoadLine("jfet", "self", p, r);
+    for (const svg of [a, b]) {
+      assertTrue(svg.includes("<svg") && svg.includes("Q") && !svg.includes("NaN") && !svg.includes("undefined"), "base svg");
+    }
+    assertTrue(a.includes("VGS (V)") && a.includes("ID (mA)") && a.includes("Shockley model"), "transfer labels");
+    assertTrue(b.includes("VDS (V)") && b.includes("ID (mA)") && b.includes("VDS = "), "load line labels");
+  });
+
+  test("plots: OHMIC warning banner", () => {
+    const p = { vdd: 6, rd: 2, rs: 1, idss: 8, vp: -4 };
+    const r = FETPhysics.solveCase("jfet", "self", p);
+    assertTrue(FETPlots.renderTransfer("jfet", "self", p, r).includes("model not applicable (OHMIC)"), "A banner");
+    assertTrue(FETPlots.renderLoadLine("jfet", "self", p, r).includes("model not applicable (OHMIC)"), "B banner");
+  });
+
+  test("plots: cutoff marker and axis extension for negative VG", () => {
+    const p = { vdd: 15, rd: 2, vt: 2, k: 1, vg: -1 };
+    const r = FETPhysics.solveCase("emosfet", "fixed", p);
+    const a = FETPlots.renderTransfer("emosfet", "fixed", p, r);
+    assertTrue(a.includes("CUTOFF") && a.includes("Q") && !a.includes("NaN"), "cutoff");
+    assertTrue(Number(a.match(/data-xmin="([^"]+)"/)[1]) <= -1, "axis extended");
+  });
+
+  test("plots: RD+RS=0 load line has no NaN (review focus 4)", () => {
+    const p = { vdd: 15, rd: 0, idss: 8, vp: -4, vg: -2 };
+    const r = FETPhysics.solveCase("jfet", "fixed", p);
+    const b = FETPlots.renderLoadLine("jfet", "fixed", p, r);
+    assertTrue(b.includes("<svg") && !b.includes("NaN") && !b.includes("undefined"), "vertical load line");
+  });
+
+  test("plots: error result returns empty strings", () => {
+    const err = FETPhysics.solveCase("jfet", "fixed", { vdd: NaN, rd: 2, idss: 8, vp: -4, vg: -2 });
+    assertEqual(FETPlots.renderTransfer("jfet", "fixed", {}, err), "");
+    assertEqual(FETPlots.renderLoadLine("jfet", "fixed", {}, err), "");
+  });
+
   function run() {
     const results = [];
     let passed = 0;
